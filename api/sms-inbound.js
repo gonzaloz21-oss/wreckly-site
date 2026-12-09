@@ -60,7 +60,8 @@ module.exports = async (req, res) => {
     // Opt-out: Twilio already confirms STOP to the sender; we stop texting that yard.
     if (reply.kind === 'stop') {
       await db.patchWhere('yards', 'phone=eq.' + encodeURIComponent(from), { sms_ok: false });
-      await notifyAdmin('Yard opted out of SMS: ' + from, `${from} replied "${body}". They won't get request texts anymore.`);
+      await db.patchWhere('shops', 'phone=eq.' + encodeURIComponent(from), { sms_ok: false }).catch(() => {});
+      await notifyAdmin('Opted out of SMS: ' + from, `${from} replied "${body}". Don't text them anymore.`);
       return twiml(res);
     }
 
@@ -70,6 +71,12 @@ module.exports = async (req, res) => {
       '&status=in.(sent,unclear,yes,no)&created_at=gt.' + since + '&order=created_at.desc&limit=20');
 
     if (!open.length) {
+      // A registered shop texting us a part request
+      const shop = (await db.list('shops', 'phone=eq.' + encodeURIComponent(from) + '&limit=1').catch(() => []))[0];
+      if (shop) {
+        await notifyAdmin('Part request by SMS from shop ' + shop.company, `${shop.company} (${shop.city || '-'})\nContact: ${shop.contact || '-'} ${from} <${shop.email}>\n\nMessage:\n${body}\n\nCreate the request in the admin panel or reply to them from Twilio.`);
+        return twiml(res, `Thanks ${shop.contact || shop.company}, got it. We'll check with the yards and get back to you. - Wreckly`);
+      }
       const yard = (await db.list('yards', 'phone=eq.' + encodeURIComponent(from) + '&limit=1'))[0];
       const who = yard ? `${yard.company} (${yard.city})` : 'Unknown number';
       await notifyAdmin('SMS from ' + who + ' ' + from, `Message:\n${body}\n\nNo open request for this number. Reply to them from Twilio or call them if needed.`);
