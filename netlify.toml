@@ -32,6 +32,10 @@
   to = "/.netlify/functions/yard"
   status = 200
 [[redirects]]
+  from = "/api/shop"
+  to = "/.netlify/functions/shop"
+  status = 200
+[[redirects]]
   from = "/api/sms-inbound"
   to = "/.netlify/functions/sms-inbound"
   status = 200
