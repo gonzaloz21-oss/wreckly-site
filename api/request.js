@@ -3,7 +3,7 @@ const { send, readJson, clip, limited } = require('../lib/util');
 const { notifyAdmin } = require('../lib/mail');
 const { sendSms, toE164 } = require('../lib/sms');
 const { textYards } = require('../lib/yardsend');
-const { isBusinessHours } = require('../lib/hours');
+const { isBusinessHours, tzForPostal } = require('../lib/hours');
 const { valueNote, needsVin, chaseCheck, BUDGETS, TIMINGS } = require('../lib/value');
 
 module.exports = async (req, res) => {
@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     if (needsVin(row.part) && row.vin.length !== 17)
       return send(res, 400, { error: 'For engines and transmissions we need your 17-character VIN to find the exact match.' });
 
-    const open = isBusinessHours();
+    const open = isBusinessHours(new Date(), tzForPostal(row.postal));
     const saved = await db.insert('requests', { ...row, sms_hold: !open });
     const reqId = saved.id.toString().slice(0, 8).toUpperCase();
     const vehicle = `${row.year} ${row.make} ${row.model}`;
