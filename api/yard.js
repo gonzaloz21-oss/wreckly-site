@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
       company: clip(d.yard, 120), contact: clip(d.contact, 80), email: clip(d.email, 120).toLowerCase(),
       phone: clip(d.phone, 30), address: clip(d.address, 200), city: clip(d.city, 60),
       vehicle_types: clip(d.types, 200), notes: clip(d.notes, 600),
-      province: 'Ontario', source: 'signup', active: true, sms_ok: true,
+      province: ({ 'British Columbia': 'British Columbia', Alberta: 'Alberta' })[d.province] || 'Ontario', source: 'signup', active: true, sms_ok: true,
     };
     if (!row.company || !row.email || !row.phone || !row.address || !row.city)
       return send(res, 400, { error: 'Please fill in the required fields.' });
@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
     row.phone = toE164(row.phone) || row.phone;
 
     let geo = 'located';
-    try { Object.assign(row, await addressToLatLng(row.address, row.city)); }
+    try { Object.assign(row, await addressToLatLng(row.address, row.city, row.province)); }
     catch (e) { geo = 'NOT located (' + e.message + '): add lat/lng in Supabase so it gets requests'; }
 
     await db.insert('yards', row);
