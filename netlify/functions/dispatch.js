@@ -97,9 +97,9 @@ The Wreckly Team`,
     const todo = await db.list('yards', 'lat=is.null&active=is.true&geo_failed_at=is.null&order=id.asc&limit=8');
     for (const y of todo) {
       let pos = null;
-      if (y.address) pos = await addressToLatLng(y.address, y.city).catch(() => null);
+      if (y.address) pos = await addressToLatLng(y.address, y.city, y.province || undefined).catch(() => null);
       if (!pos && y.postal_code) pos = await postalToLatLng(y.postal_code).catch(() => null);
-      if (!pos && y.city) pos = await addressToLatLng('', y.city).catch(() => null);
+      if (!pos && y.city) pos = await addressToLatLng('', y.city, y.province || undefined).catch(() => null);
       if (pos) { await db.update('yards', y.id, pos); log.push('geo ok ' + y.id); }
       else { await db.update('yards', y.id, { geo_failed_at: new Date().toISOString() }); log.push('geo failed ' + y.id); }
       await new Promise((r) => setTimeout(r, 1100));
