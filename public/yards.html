@@ -1,24 +1,24 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sell Used Auto Parts in Ontario | Free for Yards &amp; Recyclers | Wreckly</title>
-<meta name="description" content="Free for Ontario auto yards and dismantlers. Wreckly sends you buyers asking for specific used parts. No sign-up or monthly fee.">
+<title>Sell Used Auto Parts | Free for Yards &amp; Recyclers | Wreckly</title>
+<meta name="description" content="Free for auto yards and dismantlers in Ontario, BC and Alberta. Wreckly sends you buyers asking for specific used parts. No sign-up or monthly fee.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://wreckly.ca/yards.html">
 <meta name="theme-color" content="#1a1a18">
 <meta property="og:site_name" content="Wreckly">
 <meta property="og:locale" content="en_CA">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Sell Used Auto Parts in Ontario | Free for Yards &amp; Recyclers | Wreckly">
-<meta property="og:description" content="Free for Ontario auto yards and dismantlers. Wreckly sends you buyers asking for specific used parts. No sign-up or monthly fee.">
+<meta property="og:title" content="Sell Used Auto Parts | Free for Yards &amp; Recyclers | Wreckly">
+<meta property="og:description" content="Free for auto yards and dismantlers in Ontario, BC and Alberta. Wreckly sends you buyers asking for specific used parts. No sign-up or monthly fee.">
 <meta property="og:url" content="https://wreckly.ca/yards.html">
 <meta property="og:image" content="https://wreckly.ca/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Wreckly: find used auto parts in Ontario. Skip the calls.">
+<meta property="og:image:alt" content="Wreckly: find used auto parts. Skip the calls.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Sell Used Auto Parts in Ontario | Free for Yards &amp; Recyclers | Wreckly">
-<meta name="twitter:description" content="Free for Ontario auto yards and dismantlers. Wreckly sends you buyers asking for specific used parts. No sign-up or monthly fee.">
+<meta name="twitter:title" content="Sell Used Auto Parts | Free for Yards &amp; Recyclers | Wreckly">
+<meta name="twitter:description" content="Free for auto yards and dismantlers in Ontario, BC and Alberta. Wreckly sends you buyers asking for specific used parts. No sign-up or monthly fee.">
 <meta name="twitter:image" content="https://wreckly.ca/og-image.png">
 <link rel="icon" href="/mascot-sm.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,6 +62,7 @@
       <div class="field"><label class="req" for="address">Address</label><input id="address" name="address" required maxlength="200"></div>
       <div class="field"><label class="req" for="city">City</label><input id="city" name="city" required maxlength="60"></div>
     </div>
+    <div class="field"><label class="req" for="province">Province</label><select id="province" name="province" required><option>Ontario</option><option>British Columbia</option><option>Alberta</option></select></div>
     <div class="field"><label for="types">Vehicles you usually carry</label><input id="types" name="types" maxlength="200" placeholder="Japanese, European, domestic, trucks&hellip;"></div>
     <div class="field"><label for="notes">Anything else?</label><textarea id="notes" name="notes" maxlength="600"></textarea></div>
     <div class="hp" aria-hidden="true"><label>Website<input id="website" name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -79,7 +80,7 @@
   function show(t,c){msg.className='msg '+c;msg.textContent=t}
   f.addEventListener('submit',function(e){
     e.preventDefault();
-    var d={};['yard','contact','email','phone','address','city','types','notes','website'].forEach(function(k){d[k]=f.elements[k].value.trim()});
+    var d={};['yard','contact','email','phone','address','city','province','types','notes','website'].forEach(function(k){d[k]=f.elements[k].value.trim()});
     if(!d.yard||!d.email||!d.phone||!d.address||!d.city){return show('Please fill in the required fields.','err')}
     if(!f.elements.terms.checked){return show('Please accept the Terms to continue.','err')}
     go.disabled=true;go.textContent='Sending...';
