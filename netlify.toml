@@ -40,6 +40,10 @@
   to = "/.netlify/functions/sms-inbound"
   status = 200
 [[redirects]]
+  from = "/api/sms-status"
+  to = "/.netlify/functions/sms-status"
+  status = 200
+[[redirects]]
   from = "/api/stripe-webhook"
   to = "/.netlify/functions/stripe-webhook"
   status = 200
