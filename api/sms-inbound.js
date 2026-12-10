@@ -77,6 +77,13 @@ module.exports = async (req, res) => {
         await notifyAdmin('Part request by SMS from shop ' + shop.company, `${shop.company} (${shop.city || '-'})\nContact: ${shop.contact || '-'} ${from} <${shop.email}>\n\nMessage:\n${body}\n\nCreate the request in the admin panel or reply to them from Twilio.`);
         return twiml(res, `Thanks ${shop.contact || shop.company}, got it. We'll check with the yards and get back to you. - Wreckly`);
       }
+      // A buyer replying to us (older rows store the phone as typed, so try the common formats)
+      const buyer = await findBuyerRequest(from).catch(() => null);
+      if (buyer) {
+        const ref = '#' + String(buyer.id).slice(0, 8).toUpperCase();
+        await notifyAdmin(`SMS from buyer ${buyer.name} ${ref}: ${buyer.part}`, `${buyer.name} ${from} <${buyer.email}>\nRequest ${ref}: ${buyer.part} - ${buyer.year} ${buyer.make} ${buyer.model} (status: ${buyer.status})\n\nMessage:\n${body}\n\nReply to them from Twilio or by email.`);
+        return twiml(res);
+      }
       const yard = (await db.list('yards', 'phone=eq.' + encodeURIComponent(from) + '&limit=1'))[0];
       const who = yard ? `${yard.company} (${yard.city})` : 'Unknown number';
       await notifyAdmin('SMS from ' + who + ' ' + from, `Message:\n${body}\n\nNo open request for this number. Reply to them from Twilio or call them if needed.`);
@@ -128,6 +135,17 @@ module.exports = async (req, res) => {
     return twiml(res);
   }
 };
+
+// Latest request from this buyer's phone. Matches +1XXXXXXXXXX and the formats people type.
+async function findBuyerRequest(e164) {
+  const d = String(e164 || '').replace(/\D/g, '').slice(-10);
+  if (d.length !== 10) return null;
+  const a = d.slice(0, 3), b = d.slice(3, 6), c = d.slice(6);
+  const forms = [d, '1' + d, '+1' + d, `${a}-${b}-${c}`, `(${a}) ${b}-${c}`, `(${a})${b}-${c}`, `${a} ${b} ${c}`, `${a}.${b}.${c}`, `+1 ${a}-${b}-${c}`, `+1 (${a}) ${b}-${c}`, `1-${a}-${b}-${c}`];
+  const or = '(' + forms.map((f) => 'phone.eq.' + encodeURIComponent('"' + f + '"')).join(',') + ')';
+  const rows = await db.list('requests', 'or=' + or + '&order=created_at.desc&limit=1');
+  return rows[0] || null;
+}
 
 // If every contacted yard has answered, send the buyer the best offer right away.
 async function maybeDispatchNow(requestId) {

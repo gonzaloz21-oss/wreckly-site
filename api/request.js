@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
       model:  clip(d.model, 60),  vin:   clip(d.vin, 17).toUpperCase(),
       postal: clip(d.postal, 7).toUpperCase(),
       name:   clip(d.name, 80),   email: clip(d.email, 120).toLowerCase(),
-      phone:  clip(d.phone, 30),  notes: clip(d.notes, 800),
+      phone:  toE164(clip(d.phone, 30)) || clip(d.phone, 30),  notes: clip(d.notes, 800),
     };
     // Budget and timing go at the start of notes (no extra DB columns needed)
     const budget = BUDGETS.includes(d.budget) ? d.budget : '';
