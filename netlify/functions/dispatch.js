@@ -9,7 +9,7 @@ const { sendSms, toE164 } = require('../../lib/sms');
 const { sendBestOffer, ref } = require('../../lib/offer');
 const { addressToLatLng, postalToLatLng } = require('../../lib/geo');
 const { textYards } = require('../../lib/yardsend');
-const { isBusinessHours, nextBusinessDay } = require('../../lib/hours');
+const { isBusinessHours, nextBusinessDay, tzForPostal } = require('../../lib/hours');
 const { valueNote, chaseCheck } = require('../../lib/value');
 
 const WAIT_MIN = Number(process.env.OFFER_WAIT_MIN || 60);
@@ -19,10 +19,11 @@ exports.handler = async () => {
   const log = [];
   const open = isBusinessHours();
   try {
-    // 0) Requests held outside business hours: text the yards now
-    if (open) {
+    // 0) Requests held outside business hours: text the yards once it's business hours where the yards are
+    {
       const held = await db.list('requests', 'sms_hold=is.true&status=eq.new&limit=10');
       for (const r of held) {
+        if (!isBusinessHours(new Date(), tzForPostal(r.postal))) continue;
         const claimed = await db.patchWhere('requests', 'id=eq.' + r.id + '&sms_hold=is.true', { sms_hold: false });
         if (!claimed.length) continue;
         try {
