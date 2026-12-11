@@ -105,6 +105,9 @@ module.exports = async (req, res) => {
       return twiml(res);
     }
 
+    // A real answer from the yard: keep texting it in future requests (only responders and signups get texts)
+    await db.patchWhere('yards', 'phone=eq.' + encodeURIComponent(from) + '&responder=is.false', { responder: true }).catch(() => {});
+
     if (reply.kind === 'no') {
       await db.update('quotes', q.id, { status: 'no', reply: body, replied_at: now });
       await maybeDispatchNow(q.request_id);
