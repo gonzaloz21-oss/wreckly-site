@@ -61,32 +61,16 @@ exports.handler = async () => {
       }
     }
 
-    // 3) No price after two full business days of waiting: tell the buyer we're still looking
+    // 3) No price after two full business days: remind the admin only. The buyer is NOT messaged
+    //    automatically; Gonzalo tells them by hand once car-part.com and calls turn up nothing.
     const staleCand = open ? await db.list('requests', 'status=eq.new&offer_sent_at=is.null&first_yes_at=is.null&noresult_sent_at=is.null&yards_texted_at=not.is.null&limit=20') : [];
     const stale = staleCand.filter((r) => nextBusinessDay(nextBusinessDay(new Date(r.yards_texted_at))) <= new Date());
     for (const r of stale) {
-      const claimed = await db.patchWhere('requests', 'id=eq.' + r.id + '&noresult_sent_at=is.null', { noresult_sent_at: new Date().toISOString(), status: 'no_stock' });
+      const claimed = await db.patchWhere('requests', 'id=eq.' + r.id + '&noresult_sent_at=is.null', { noresult_sent_at: new Date().toISOString() });
       if (!claimed.length) continue;
-      await sendMail({
-        to: r.email,
-        subject: 'Update on your ' + r.part + ' request',
-        text:
-`Hi ${r.name.split(' ')[0]},
-
-Quick update: the yards closest to you don't have the ${r.part} for your ${r.year} ${r.make} ${r.model} in stock right now.
-
-We're still checking more yards across Ontario and Quebec. If we find one, we'll email you the price and photos before you pay anything.
-
-You don't owe anything. If you'd like to add details that help us find the exact part (like your VIN), just reply to this email.
-
-Thanks,
-The Wreckly Team`,
-      }).catch((e) => console.error('noresult mail', e.message));
-      if (toE164(r.phone)) {
-        await sendSms(r.phone, `Wreckly: the yards closest to you don't have the ${r.part} right now. We're still checking more yards and will email you if we find one. You owe nothing.`).catch((e) => console.error('noresult sms', e.message));
-      }
-      await notifyAdmin('No yard found #' + ref(r.id) + ': ' + r.part, `${r.name} <${r.email}> was told nearby yards don't have it and we're still looking (${r.year} ${r.make} ${r.model}, ${r.postal}). If you find one, send a quote from the admin panel.`);
-      log.push(ref(r.id) + ' no-result sent');
+      await notifyAdmin('No yard reply in 2 days #' + ref(r.id) + ': ' + r.part,
+        `No yard has replied with a price for ${r.name} <${r.email}>${r.phone ? ' ' + r.phone : ''} (${r.year} ${r.make} ${r.model}, ${r.postal}).\n\nThe buyer was NOT told anything. Check car-part.com; if there is really nothing, tell the buyer by hand. If you find one, send a quote from the admin panel.`);
+      log.push(ref(r.id) + ' no-result reminder (admin only)');
     }
   } catch (e) {
     console.error('dispatch', e);
