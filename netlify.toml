@@ -57,3 +57,13 @@
   for = "/admin*"
   [headers.values]
     X-Robots-Tag = "noindex"
+
+# Old Bubble URLs (Search Console 404s)
+[[redirects]]
+  from = "/home-new"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/user/*"
+  to = "/"
+  status = 301
