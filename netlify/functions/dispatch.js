@@ -26,6 +26,8 @@ exports.handler = async () => {
         if (!isBusinessHours(new Date(), tzForPostal(r.postal))) continue;
         const claimed = await db.patchWhere('requests', 'id=eq.' + r.id + '&sms_hold=is.true', { sms_hold: false });
         if (!claimed.length) continue;
+        // Cheap / not worth chasing: don't text or email yards (Gonzalo offers the $20 report instead)
+        if (!chaseCheck(r.part, r.notes, r.year).yes) { log.push(ref(r.id) + ' held request skipped (report only)'); continue; }
         try {
           const out = await textYards(r);
           await notifyAdmin(`Yards texted #${ref(r.id)}: ${r.part} - ${r.year} ${r.make} ${r.model}`,
