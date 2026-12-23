@@ -2,7 +2,6 @@
 // 0) texts yards for requests that came in outside business hours (nights, weekends, holidays)
 // 1) sends the best offer once the wait after the first YES has passed
 // 2) 3 hours after texting with no price yet: emails the admin who to call
-// 3) tells buyers when no yard had the part after two full business days
 const db = require('../../lib/db');
 const { sendMail, notifyAdmin } = require('../../lib/mail');
 const { sendSms, toE164 } = require('../../lib/sms');
@@ -63,17 +62,7 @@ exports.handler = async () => {
       }
     }
 
-    // 3) No price after two full business days: remind the admin only. The buyer is NOT messaged
-    //    automatically; Gonzalo tells them by hand once car-part.com and calls turn up nothing.
-    const staleCand = open ? await db.list('requests', 'status=eq.new&offer_sent_at=is.null&first_yes_at=is.null&noresult_sent_at=is.null&yards_texted_at=not.is.null&limit=20') : [];
-    const stale = staleCand.filter((r) => nextBusinessDay(nextBusinessDay(new Date(r.yards_texted_at))) <= new Date());
-    for (const r of stale) {
-      const claimed = await db.patchWhere('requests', 'id=eq.' + r.id + '&noresult_sent_at=is.null', { noresult_sent_at: new Date().toISOString() });
-      if (!claimed.length) continue;
-      await notifyAdmin('No yard reply in 2 days #' + ref(r.id) + ': ' + r.part,
-        `No yard has replied with a price for ${r.name} <${r.email}>${r.phone ? ' ' + r.phone : ''} (${r.year} ${r.make} ${r.model}, ${r.postal}).\n\nThe buyer was NOT told anything. Check car-part.com; if there is really nothing, tell the buyer by hand. If you find one, send a quote from the admin panel.`);
-      log.push(ref(r.id) + ' no-result reminder (admin only)');
-    }
+    // (Removed Dec 23: the 'No yard reply in 2 days' admin email; Gonzalo didn't want it.)
   } catch (e) {
     console.error('dispatch', e);
     return { statusCode: 500 };
