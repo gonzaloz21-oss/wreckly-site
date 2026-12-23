@@ -1,7 +1,6 @@
 // Scheduled every 15 minutes (see netlify.toml):
 // 0) texts yards for requests that came in outside business hours (nights, weekends, holidays)
 // 1) sends the best offer once the wait after the first YES has passed
-// 2) 3 hours after texting with no price yet: emails the admin who to call
 const db = require('../../lib/db');
 const { sendMail, notifyAdmin } = require('../../lib/mail');
 const { sendSms, toE164 } = require('../../lib/sms');
@@ -43,25 +42,7 @@ exports.handler = async () => {
       catch (e) { log.push(ref(r.id) + ' offer error ' + e.message); await notifyAdmin('Auto-offer failed #' + ref(r.id), e.message); }
     }
 
-    // 2) No price 3 hours after texting: tell the admin who to call (business hours only)
-    if (open) {
-      const callCut = new Date(Date.now() - CALL_AFTER_HOURS * 3600e3).toISOString();
-      const quiet = await db.list('requests', 'status=eq.new&first_yes_at=is.null&offer_sent_at=is.null&call_reminder_at=is.null&yards_texted_at=lt.' + callCut + '&limit=10');
-      for (const r of quiet) {
-        const claimed = await db.patchWhere('requests', 'id=eq.' + r.id + '&call_reminder_at=is.null', { call_reminder_at: new Date().toISOString() });
-        if (!claimed.length) continue;
-        // Only remind about calls when the request is worth chasing by hand
-        if (!chaseCheck(r.part, r.notes, r.year).yes) { log.push(ref(r.id) + ' call reminder skipped (auto only)'); continue; }
-        const qs = await db.list('quotes', 'request_id=eq.' + r.id + '&order=distance_km.asc').catch(() => []);
-        const list = qs.filter((q) => !q.replied_at || q.status === 'unclear')
-          .map((q) => `  📞 ${q.yard_name} (~${q.distance_km} km) ${q.yard_phone || '-'}${q.status === 'failed' ? ' (no SMS)' : q.status === 'unclear' ? ' (replied, unclear)' : ''}`);
-        const noes = qs.filter((q) => q.status === 'no').length;
-        await notifyAdmin(`Call yards #${ref(r.id)}: ${r.part} - ${r.year} ${r.make} ${r.model}`,
-          `No price yet, 3 hours after texting the yards.\n\nPart value: ${valueNote(r.part)}\nBuyer: ${r.name} <${r.email}>${r.phone ? ' ' + r.phone : ''}${r.vin ? '\nVIN: ' + r.vin : ''}\nPostal: ${r.postal}\n\nAnswered NO: ${noes}\nNo answer yet, call if worth it:\n${list.join('\n') || '  (none)'}\n\nAlso check car-part.com: ${r.year} ${r.make} ${r.model}, ${r.part}, postal ${r.postal}\nIf you get a price, send it from the admin panel: ${process.env.SITE_URL || 'https://wreckly.ca'}/admin.html`);
-        log.push(ref(r.id) + ' call reminder sent');
-      }
-    }
-
+    // (Removed Dec 23: the 3-hour 'Call yards' admin email; Gonzalo didn't want it.)
     // (Removed Dec 23: the 'No yard reply in 2 days' admin email; Gonzalo didn't want it.)
   } catch (e) {
     console.error('dispatch', e);
